@@ -1,0 +1,35 @@
+function controls(x,path){return [['Sets','count',1,30],['Reps','reps',1,500],['Rest s','rest',0,900],['Kg','kg',0,999]].map(([n,k,min,max])=>field(n,x[k],path+'.'+k+'=+this.value;save()',min,max,k==='kg'?0.01:1)).join('')}
+function planner(){return '<section><h2>Weekly schedule</h2>'+calendar()+['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'].map((d,i)=>'<label>'+d+select(['Rest',...db.plans.map(p=>p.name)],db.week[i]+1,'db.week['+i+']=this.value-1;db.since ||= Date.now();save();render()')+'</label>').join('')+btn('Create workout','edit()','primary')+'</section><h2>Push / Pull / Legs · Upper / Lower · Full body · Bro split</h2><div class=cards>'+db.plans.map((p,i)=>'<section><h2>'+esc(p.name)+'</h2><p>'+p.items.map(x=>exercises[x.id].name).join(' · ')+'</p>'+btn('Start','begin('+i+')','primary')+btn('Edit','edit('+i+')','link')+btn('Copy','edit('+i+',true)','link')+'</section>').join('')+'</div>'}
+function edit(i,copy=false){draft=structuredClone(db.plans[i]||{name:'Custom workout',items:[]});draft.index=copy?undefined:i;if(copy)draft.name+=' copy';editor()}
+function editor(){show(`<label>Routine name<input maxlength=45 value="${esc(draft.name)}" oninput="draft.name=this.value"></label>${draft.items.map((x,i)=>`<div class="spread item">${exercises[x.id].name}<div>${i?btn('↑','draft.items.splice('+(i-1)+',0,draft.items.splice('+i+',1)[0]);editor()'):''}${btn('Remove','draft.items.splice('+i+',1);editor()','link')}</div></div><div class=row>${controls(x,'draft.items['+i+']')}</div>`).join('')}${select(exercises.map(e=>e.group+' — '+e.name),0,'','pick')}<br>${btn('Add exercise','addItem()')} ${btn('Save workout','commit()','primary')}`)}
+function addItem(){let id=+$('#pick').value;draft.items.push(structuredClone(db.custom[id]||prescription(id)));editor();modal.scrollTop=modal.scrollHeight}
+function commit(){if(!draft.name.trim()||!draft.items.length)return alert('Enter a name and add an exercise.');db.plans[draft.index??db.plans.length]=draft;save();go(3);note('Routine saved')}
+function setFor(x){return {kg:x.kg,reps:x.reps}}
+function prepare(x){return {...x,sets:Array.from({length:x.count},()=>setFor(x))}}
+function single(id){let x=db.custom[id];if(db.active){db.active.items.push(prepare(x));db.active.i=db.active.items.length-1;save();go(2)}else begin(-1,{name:exercises[id].name,items:[x]})}
+function begin(i,p=db.plans[i]){if(!db.active)db.active={start:Date.now(),name:p.name,i:0,items:p.items.map(prepare)};else if(page===3)note('Finish your active workout first');save();go(2)}
+const pending=s=>!s.done&&!s.skip,all=h=>h.items.flatMap(x=>x.sets),done=h=>all(h).filter(s=>s.done),current=()=>db.active.items[db.active.i]
+function update(){save();render()}
+function workout(){let a=db.active;if(!a)return '<section>Choose a workout to begin. '+btn('Planner','go(3)','primary')+'</section>'
+let x=current(),e=exercises[x.id],j=x.sets.findIndex(pending),n=x.sets.filter(s=>s.done).length
+return `<div class=spread><b>${esc(a.name)} · <span id=elapsed></span></b>${done(a).length}/${all(a).length} completed · ${all(a).filter(pending).length} left ${btn('Finish workout','finish()')}</div>
+<div class="grid training"><section><div class=tag>Exercise ${a.i+1} of ${a.items.length} · ${e.group}</div><h2>${e.name}</h2>${demo(x.id)}<p>${e.gear} · ${x.reps} reps · ${x.kg} kg target</p>${e.move}.<p>${performanceText(x.id)}</p><div class=row>${field('Rest seconds',x.rest,'current().rest=+this.value;save()',0,900)}${field('Target kg',x.kg,'target(+this.value)',0,999,.01)}</div><div class=spread>${a.i?btn('← Previous','move(-1)'):''}${a.i<a.items.length-1?btn('Next →','move(1)'):''}</div></section>
+<section><b>${n}/${x.sets.length} sets · ${Math.round(100*n/x.sets.length)}%</b><p>${sum(x.sets.filter(s=>s.done),s=>s.reps)} reps done · ${sum(x.sets.filter(pending),s=>s.reps)} reps left</p>${bar(n,x.sets.length)}
+${x.sets.map((s,i)=>`<div class="row item ${s.done?'ok':i===j?'on':''}"><b>${s.done?'✓':s.skip?'–':i+1}</b>${['kg','reps'].map(k=>field(k,s[k],'current().sets['+i+'].'+k+'=+this.value;save();refreshCounts()',k==='kg'?0:1,999,k==='kg'?.01:1)).join('')}${btn(pending(s)?'Skip':'Undo','toggleSet('+i+')','link')}${x.sets.length>1?btn('×','removeSet('+i+')','link'):''}</div>`).join('')}
+${btn('＋ Add set','current().sets.push(setFor(current()));update()','link')}
+<div class=dock>${a.timer?timerUI():j>=0?btn('Complete set '+(j+1)+' ✓','complete()','primary'):all(a).some(pending)?btn('Next exercise →','advance()','primary'):btn('Finish workout','finish()','primary')}</div></section></div>${btn('Discard workout','discard()','link')}`}
+function refreshCounts(){let x=current();$('.grid section:nth-child(2) p').textContent=sum(x.sets.filter(s=>s.done),s=>s.reps)+' reps done · '+sum(x.sets.filter(pending),s=>s.reps)+' reps left'}
+function target(v){let x=current();x.kg=v;x.sets.filter(pending).forEach(s=>s.kg=v);update()}
+function move(d){db.active.i+=d;update();scrollTo(0,0)}
+function removeSet(i){if(confirm('Remove this set?')){current().sets.splice(i,1);update()}}
+function toggleSet(i){let s=current().sets[i];s.skip=pending(s);s.done=false;delete db.active.timer;update()}
+function complete(){let a=db.active,x=current(),s=x.sets.find(pending);if(!s||a.timer)return;s.done=true;if(!x.rest&&!x.sets.some(pending)&&all(a).some(pending)){advance();note('Exercise completed ✓');return}if(x.rest&&all(a).some(pending))a.timer={end:Date.now()+x.rest*1000,total:x.rest*1000};update();note('Set completed ✓')}
+function advance(){let a=db.active;delete a.timer;if(!current().sets.some(pending)){let i=a.items.findIndex(x=>x.sets.some(pending));if(i>=0)a.i=i}update()}
+function timerUI(){return '<div id=ring><b id=clock></b></div><div class=spread>'+btn(db.active.timer.end?'Pause':'Resume','pauseRest()')+btn('+15','extend(15)')+btn('+30','extend(30)')+btn('Skip rest','advance()','primary')+'</div>'}
+function pauseRest(){let t=db.active.timer;if(t.end){t.left=t.end-Date.now();t.end=0}else t.end=Date.now()+t.left;update()}
+function extend(n){let t=db.active.timer;t[t.end?'end':'left']+=n*1000;t.total+=n*1000;update()}
+function clock(n){return Math.floor(n/60)+':'+String(n%60).padStart(2,'0')}
+function tick(){let a=db.active;if(!a)return;if($('#elapsed'))$('#elapsed').textContent=clock(Math.floor((Date.now()-a.start)/1000));let t=a.timer;if(!t)return;let left=t.end?t.end-Date.now():t.left;if(left<=0){if(db.prefs.vibrate)navigator.vibrate?.(300);advance();note('Rest complete');return}if($('#clock')){$('#clock').textContent=clock(Math.ceil(left/1000));$('#ring').style.setProperty('--progress',left/t.total*360+'deg')}}
+setInterval(tick,250)
+function discard(){if(confirm('Discard this entire workout?')){delete db.active;save();go(0)}}
+function finish(){let a=db.active;if(!done(a).length)return note('Complete at least one set');if(all(a).some(pending)&&!confirm('Finish early and save completed sets only?'))return;a.items=a.items.map(x=>({...x,sets:x.sets.filter(s=>s.done)})).filter(x=>x.sets.length);a.end=Date.now();delete a.timer;db.history.unshift(a);delete db.active;save();go(4);note('Workout saved · +100 XP')}

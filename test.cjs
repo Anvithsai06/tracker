@@ -1,0 +1,25 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict')
+const storage=new Map()
+const src=['library','motion','app','session','reports'].map(n=>fs.readFileSync(n+'.js','utf8')).join('\n')
+function boot(){
+ const ctx=vm.createContext({assert,localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},document:{querySelector:()=>({close(){},setAttribute(){}})},setInterval(){},clearTimeout(){},setTimeout(){},scrollTo(){},confirm:()=>true})
+ vm.runInContext(src+'\nrender=()=>{}',ctx)
+ return script=>vm.runInContext(script,ctx)
+}
+let run=boot()
+run(`
+for(let f of [home,library,workout,planner,reports,historyView,bodyView,badges,coach,settings])assert.ok(f().length)
+for(let e of exercises)for(let t of [0,.5,1])assert.doesNotMatch(pose(e.id,t),/NaN|undefined/)
+begin(0);complete();pauseRest();extend(15);assert.ok(db.active.timer.left>15000)
+`)
+run=boot()
+run(`
+assert.equal(done(db.active).length,1);assert.equal(db.active.timer.end,0)
+pauseRest();db.active.timer.end=Date.now()-1;tick();assert.ok(!db.active.timer)
+current().rest=0;complete();complete();assert.equal(db.active.i,1)
+finish();assert.equal(db.history[0].items.length,1);assert.equal(logs().length,3)
+begin(0);current().sets[0].reps+=2;complete();finish()
+assert.ok(performanceText(2).includes("+2 reps"))
+`)
+boot()('assert.equal(db.history.length,2);assert.ok(!db.active);assert.equal(logs().length,4)')
+console.log('PASS: screen templates, poses, paused rest, reload, auto-advance, early finish, records and history')
