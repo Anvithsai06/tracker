@@ -1,0 +1,31 @@
+{
+  "name": "aesthetic",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.20.0",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "web": "pnpm --filter @aesthetic/web dev",
+    "mobile": "pnpm --filter @aesthetic/mobile dev",
+    "reference": "python3 scripts/reference.py",
+    "test": "vitest run tests/",
+    "test:node": "node --test tests/node.mjs",
+    "typecheck": "turbo run typecheck",
+    "lint": "eslint apps packages tests",
+    "build": "turbo run build",
+    "check": "pnpm reference && pnpm lint && pnpm typecheck && pnpm test && pnpm test:cloud && pnpm build",
+    "test:cloud": "node scripts/check-cloud.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.0",
+    "eslint": "^9.39.0",
+    "fake-indexeddb": "^6.2.9",
+    "turbo": "^2.6.0",
+    "typescript": "5.9.3",
+    "typescript-eslint": "^8.46.0",
+    "vitest": "^4.0.0",
+    "@electric-sql/pglite": "0.6.3"
+  }
+}

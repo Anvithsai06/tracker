@@ -1,0 +1,30 @@
+{
+  "name": "@aesthetic/mobile",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "dev": "expo start",
+    "validate": "expo install --check && expo config --type public",
+    "build": "pnpm run validate && expo export --platform android --output-dir dist/android && expo export --platform ios --output-dir dist/ios"
+  },
+  "devDependencies": {
+    "@types/react": "~19.1.0",
+    "typescript": "5.9.3"
+  },
+  "dependencies": {
+    "@aesthetic/exercise-library": "workspace:*",
+    "@aesthetic/persistence": "workspace:*",
+    "@aesthetic/workout-engine": "workspace:*",
+    "expo": "~54.0.0",
+    "expo-sqlite": "~16.0.10",
+    "react": "19.1.0",
+    "react-native": "0.81.5",
+    "@supabase/supabase-js": "2.95.3",
+    "react-native-svg": "15.12.1",
+    "expo-secure-store": "~15.0.8",
+    "expo-image-picker": "~17.0.11",
+    "expo-crypto": "~15.0.9"
+  },
+  "main": "index.js"
+}

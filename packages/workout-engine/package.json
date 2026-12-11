@@ -1,0 +1,16 @@
+{
+  "name": "@aesthetic/workout-engine",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3"
+  },
+  "type": "module",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "@aesthetic/types": "workspace:*"
+  }
+}

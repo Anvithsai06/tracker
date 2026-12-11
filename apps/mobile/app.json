@@ -1,0 +1,9 @@
+{
+  "expo": {
+    "name": "AESTHETIC",
+    "slug": "aesthetic-training",
+    "version": "0.1.0",
+    "platforms": ["ios", "android"],
+    "userInterfaceStyle": "dark"
+  }
+}
